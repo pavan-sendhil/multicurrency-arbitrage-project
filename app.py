@@ -9,12 +9,9 @@ app = Flask(__name__)
 CURRENCIES = ["USD", "EUR", "GBP", "JPY", "INR", "AUD", "CAD", "CHF", "SGD", "CNY", "NZD"]
 INF = 1e12
 EPS = 1e-9
-M = 37  # Hash table size (open addressing, linear probing)
+M = 37  
 
-
-# ─────────────────────────────────────────────
 #  Custom Hash Table (Open Addressing / Linear Probing)
-# ─────────────────────────────────────────────
 
 def ht_hash(key):
     h = 5381
@@ -51,10 +48,7 @@ def ht_path_entries(table, path_ids, names):
             probes += 1
     return result
 
-
-# ─────────────────────────────────────────────
 #  Data Sources
-# ─────────────────────────────────────────────
 
 def get_preset_dataset():
     base = {
@@ -62,17 +56,15 @@ def get_preset_dataset():
         "INR": 84.40, "AUD": 1.54,  "CAD": 1.40, "CHF": 0.88,
         "SGD": 1.35,  "CNY": 7.25,  "NZD": 1.72,
     }
-    # Near-fair base cross-rates (0.2% spread) → no accidental arbitrage loops
+    # Assuming 0.2% brokerage 
     pairs = {(a, b): (base[b] / base[a]) * 0.998
              for a in CURRENCIES for b in CURRENCIES if a != b}
 
-    # ── Intentional 4-hop closed-loop: USD→EUR→GBP→CAD→USD (+~7.6%) ──
     pairs[("USD", "EUR")] = 0.930
     pairs[("EUR", "GBP")] = 0.865
     pairs[("GBP", "CAD")] = 1.820
     pairs[("CAD", "USD")] = 0.735
 
-    # Dampen reverse/shortcut legs so only the 4-hop cycle is profitable
     pairs[("GBP", "USD")] = (base["USD"] / base["GBP"]) * 0.980
     pairs[("USD", "GBP")] = (base["GBP"] / base["USD"]) * 0.980
     pairs[("CAD", "EUR")] = (base["EUR"] / base["CAD"]) * 0.980
@@ -96,10 +88,7 @@ def fetch_live_rates():
              for a in CURRENCIES for b in CURRENCIES if a != b}
     return pairs, f"Live Frankfurter API ({data.get('date', 'Latest')})"
 
-
-# ─────────────────────────────────────────────
 #  Graph helpers
-# ─────────────────────────────────────────────
 
 def build_graph(pairs, names):
     n = len(names)
@@ -119,7 +108,6 @@ def build_graph(pairs, names):
 
 
 def _extract_cycle(parent, cycle_node, n, names):
-    """Walk parent pointers to extract the actual negative cycle (as list of IDs)."""
     curr = cycle_node
     for _ in range(n):          # advance n hops to guarantee we're inside the cycle
         curr = parent[curr]
@@ -172,10 +160,7 @@ def _rate_of_path(path_ids, edges, rate_m):
             total *= rate_m[u][v]
     return total
 
-
-# ─────────────────────────────────────────────
 #  Mode 1 – Edge List + Bellman-Ford
-# ─────────────────────────────────────────────
 
 def run_bellman_ford(edges, rate_m, names, sid, eid):
     n = len(names)
@@ -184,7 +169,6 @@ def run_bellman_ford(edges, rate_m, names, sid, eid):
 
     is_cycle_mode = (sid == eid)
 
-    # ── Pass A: virtual super-source (dist=0 everywhere) for global cycle detection ──
     dist_g = [0.0] * n
     par_g  = [-1]  * n
     for _ in range(n - 1):
@@ -203,7 +187,6 @@ def run_bellman_ford(edges, rate_m, names, sid, eid):
             par_g[v] = u
             cycle_nodes.append(v)   # collect every relaxable node (may be in a cycle)
 
-    # ── Helper: extract & score each detected cycle, pick most profitable ──
     def best_bf_cycle(prefer_start):
         best_r, best_p = 0.0, []
         seen_starts = set()
@@ -221,7 +204,6 @@ def run_bellman_ford(edges, rate_m, names, sid, eid):
                 best_r, best_p = cr, cp
         return best_r, best_p
 
-    # ── Pass B: standard single-source BF from sid (for src→dst routing) ──
     dist_s = [INF] * n
     par_s  = [-1]  * n
     dist_s[sid] = 0.0
@@ -267,11 +249,11 @@ def run_bellman_ford(edges, rate_m, names, sid, eid):
         total_rate = _rate_of_path(path_ids, edges, rate_m)
         direct     = rate_m[sid][eid]
 
-        # Multi-hop beats direct?
+        # Just checking if multihop beats direct hop
         if direct > 0 and total_rate > direct * (1.0 + EPS):
             profit_pct = ((total_rate / direct) - 1.0) * 100.0
             arbitrage  = True
-        # Global negative cycle in market? Surface the most profitable one
+        # Global negative cycle in market, then surface the most profitable one
         elif cycle_nodes:
             global_rate, global_path = best_bf_cycle(sid)
             if global_rate > 1.0 + EPS:
@@ -302,10 +284,7 @@ def run_bellman_ford(edges, rate_m, names, sid, eid):
         "data_structure_state": {"type": "edge_list", "edges": path_edges},
     }
 
-
-# ─────────────────────────────────────────────
 #  Mode 2 – Adjacency Matrix + Floyd-Warshall
-# ─────────────────────────────────────────────
 
 def run_floyd_warshall(edges, rate_m, dist_m, next_m, names, sid, eid):
     n = len(names)
@@ -438,10 +417,7 @@ def run_floyd_warshall(edges, rate_m, dist_m, next_m, names, sid, eid):
         "data_structure_state": {"type": "adjacency_matrix", "path_cells": path_cells},
     }
 
-
-# ─────────────────────────────────────────────
 #  Mode 3 – Adjacency List + Brute-Force DFS
-# ─────────────────────────────────────────────
 
 def run_dfs(edges, rate_m, names, sid, eid):
     n = len(names)
@@ -494,7 +470,7 @@ def run_dfs(edges, rate_m, names, sid, eid):
         profit_pct = (best["rate"] - 1.0) * 100.0 if arbitrage else 0.0
 
     else:
-        # Find the highest-rate path from sid→eid (all simple paths)
+        # Find the highest-rate path from sid to eid (all simple paths)
         dfs_path(sid, eid, 1, 1.0, {sid}, [sid])
         direct = rate_m[sid][eid]
 
@@ -545,10 +521,7 @@ def run_dfs(edges, rate_m, names, sid, eid):
         "data_structure_state": {"type": "adjacency_list", "nodes": nodes},
     }
 
-
-# ─────────────────────────────────────────────
 #  Flask Routes
-# ─────────────────────────────────────────────
 
 @app.route("/")
 def index():
