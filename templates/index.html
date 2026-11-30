@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multicurrency Arbitrage Detection System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F5F9;
+      --border: #E2E8F0;
+      --border-hover: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --text-light: #94A3B8;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-subtle: #EFF6FF;
+      --primary-border: #BFDBFE;
+      --success: #10B981;
+      --success-subtle: #ECFDF5;
+      --success-border: #A7F3D0;
+      --warning: #F59E0B;
+      --warning-subtle: #FFFBEB;
+      --warning-border: #FDE68A;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+      --shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.04), 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+      --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation / Branding */
+    .top-nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .feed-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .feed-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Hero Floating Control Bar */
+    .hero-container {
+      max-width: 1180px;
+      margin: 1rem auto 2rem;
+      padding: 0 1.5rem;
+    }
+
+    .floating-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.85rem 1.1rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .currency-selector-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .select-card {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.75rem;
+      transition: all 0.15s ease;
+    }
+
+    .select-card:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .select-card label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+    }
+
+    .select-card select {
+      background: transparent;
+      border: none;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      padding-right: 0.25rem;
+    }
+
+    .swap-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .swap-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--primary);
+      border-color: var(--primary-border);
+      transform: rotate(180deg);
+    }
+
+    /* Engine Selector */
+    .engine-card {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.75rem;
+      transition: all 0.15s ease;
+    }
+
+    .engine-card:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .engine-card label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+    }
+
+    .engine-card select {
+      background: transparent;
+      border: none;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Source Pill Toggle */
+    .source-toggle {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .source-btn {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .source-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Run Button */
+    .btn-find {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0.55rem 1.25rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-find:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-find:active {
+      transform: translateY(0);
+    }
+
+    /* Main Dashboard Grid */
+    .main-content {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 1.5rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Elevated Surface Card */
+    .fintech-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .badge-subtle {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Hero Summary Strip */
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.25rem;
+      background: linear-gradient(to right, #FFFFFF, var(--surface-subtle));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-status {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .status-pill.arbitrage {
+      background: var(--success-subtle);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .status-pill.direct {
+      background: var(--primary-subtle);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .status-pill.missed {
+      background: var(--warning-subtle);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .profit-display {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--success);
+      letter-spacing: -0.02em;
+    }
+
+    .metrics-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-pill-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-light);
+    }
+
+    .metric-pill-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Horizontal Visual Route Flow */
+    .route-visual-container {
+      overflow-x: auto;
+      padding: 0.85rem 0.25rem 0.5rem;
+    }
+
+    .route-visual-flow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 100%;
+    }
+
+    .currency-pill {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      padding: 0.45rem 0.9rem;
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+
+    .currency-pill.highlight {
+      border-color: var(--primary);
+      background: var(--primary-subtle);
+      color: var(--primary);
+    }
+
+    .flow-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0 0.4rem;
+    }
+
+    .rate-badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-subtle);
+      border: 1px solid var(--primary-border);
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .arrow-svg {
+      color: var(--text-light);
+      display: block;
+    }
+
+    /* Mode 1: Edge List Visual Step Cards */
+    .step-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      position: relative;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-card:hover {
+      border-color: var(--primary-border);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .step-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .step-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      background: var(--primary-subtle);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .step-weight {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-light);
+    }
+
+    .step-conversion {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .step-curr {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .step-arrow {
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+    }
+
+    .step-rate-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.45rem 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+
+    .step-rate-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .step-rate-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Mode 2: Interactive Adjacency Matrix Heatmap */
+    .matrix-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    table.fintech-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 4px;
+      padding: 0.5rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    table.fintech-matrix th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+
+    table.fintech-matrix td {
+      padding: 0.55rem 0.75rem;
+      text-align: right;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+      cursor: default;
+    }
+
+    table.fintech-matrix td.path-active {
+      background: var(--primary-subtle);
+      color: var(--primary);
+      font-weight: 700;
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 0 8px rgba(37, 99, 235, 0.15);
+    }
+
+    table.fintech-matrix td.self-diag {
+      background: #FFFFFF;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    table.fintech-matrix td:hover {
+      background: #E2E8F0;
+      color: var(--text);
+      transform: scale(1.02);
+    }
+
+    /* Mode 3: Linked-List Visual Diagram */
+    .linked-list-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .list-node-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.25rem 0;
+    }
+
+    .node-head-card {
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 0.5rem 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+
+    .node-head-symbol {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .pointer-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--text-light);
+      padding: 0 0.15rem;
+    }
+
+    .node-memory-block {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+
+    .node-target-symbol {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .node-target-rate {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .null-terminator {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-light);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+    }
+
+    /* Currency Index (Hash Table) */
+    .hash-table-card {
+      margin-top: 0.5rem;
+    }
+
+    .hash-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .hash-pill {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .hash-pill:hover {
+      border-color: var(--primary-border);
+      background: var(--surface);
+    }
+
+    .hash-curr {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .hash-slot-badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+    }
+
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .empty-state-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-light);
+    }
+
+    .dfs-info-callout {
+      background: var(--primary-subtle);
+      border: 1px solid var(--primary-border);
+      border-radius: 10px;
+      padding: 0.85rem 1.1rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+
+    .dfs-info-callout strong {
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav class="top-nav">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M14.5 9h-4a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3h-4"/>
+          <path d="M12 7v10"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Multicurrency Arbitrage Detection System</h1>
+      </div>
+    </div>
+
+    <div class="feed-status">
+      <span class="feed-pulse" id="feed-dot"></span>
+      <span id="feed-text">Connecting feed...</span>
+    </div>
+  </nav>
+
+  <!-- Hero Centered Control Bar -->
+  <section class="hero-container">
+    <div class="floating-bar">
+      <!-- From & To Selectors -->
+      <div class="currency-selector-group">
+        <div class="select-card">
+          <label for="start-curr">From</label>
+          <select id="start-curr" onchange="runDetection()">
+            <option value="USD" selected>USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="INR">INR</option>
+            <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
+            <option value="CHF">CHF</option>
+            <option value="SGD">SGD</option>
+            <option value="CNY">CNY</option>
+            <option value="NZD">NZD</option>
+          </select>
+        </div>
+
+        <button class="swap-btn" title="Swap currencies" onclick="swapCurrencies()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+        </button>
+
+        <div class="select-card">
+          <label for="end-curr">To</label>
+          <select id="end-curr" onchange="runDetection()">
+            <option value="USD" selected>USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="INR">INR</option>
+            <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
+            <option value="CHF">CHF</option>
+            <option value="SGD">SGD</option>
+            <option value="CNY">CNY</option>
+            <option value="NZD">NZD</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Engine / Mode Dropdown -->
+      <div class="engine-card">
+        <label for="engine-select">Engine</label>
+        <select id="engine-select" onchange="onEngineChange()">
+          <option value="1" selected>Edge List + Bellman-Ford (Optimal)</option>
+          <option value="2">Adjacency Matrix + Floyd-Warshall (All-Pairs)</option>
+          <option value="3">Adjacency List + Brute-Force DFS (Worst-Case O(V!))</option>
+        </select>
+      </div>
+
+      <!-- Data Source Pill Toggle -->
+      <div class="source-toggle">
+        <button class="source-btn active" id="btn-preset" onclick="setDataSource('preset')">Sample Market</button>
+        <button class="source-btn" id="btn-live" onclick="setDataSource('live')">Live Rates</button>
+      </div>
+
+      <!-- Action Button -->
+      <button class="btn-find" onclick="runDetection()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Find Route
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Content Dashboard -->
+  <main class="main-content">
+
+    <!-- Card 1: Top Route Summary & Visual Flow -->
+    <div class="fintech-card">
+      <div class="summary-strip">
+        <div class="summary-status">
+          <span class="status-pill direct" id="route-status-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span id="route-status-text">Analyzing Route...</span>
+          </span>
+          <span class="profit-display" id="route-profit-display">0.00%</span>
+        </div>
+
+        <div class="metrics-pills">
+          <div class="metric-pill">
+            <span class="metric-pill-label">Speed</span>
+            <span class="metric-pill-val" id="metric-speed">-- µs</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-pill-label">Steps Checked</span>
+            <span class="metric-pill-val" id="metric-checks">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="route-visual-container">
+        <div class="route-visual-flow" id="route-visual-flow">
+          <!-- Flow generated dynamically -->
+        </div>
+      </div>
+
+      <div id="dfs-info-note" class="dfs-info-callout" style="display: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <div>
+          <strong>Worst-Case Factorial Complexity (O(V!)):</strong> Brute-Force DFS explores all permutations across the Adjacency List. It discovers the exact 4-hop arbitrage cycle (<code style="font-family:var(--mono);">USD → EUR → GBP → CAD → USD</code>) just like Bellman-Ford, but requires <strong id="dfs-callout-checks">95,900+ Steps Checked</strong> (<code style="font-family:var(--mono);">O(V!)</code> worst-case factorial growth).
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Interactive Data Structure Visualization -->
+    <div class="fintech-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title" id="ds-display-title">Directed Route Flow (Edge List)</h2>
+          <span class="badge-subtle" id="ds-item-count">0 steps</span>
+        </div>
+        <span class="badge-subtle" id="ds-mode-badge">Active Engine</span>
+      </div>
+
+      <div id="ds-visual-canvas">
+        <!-- Rendered based on active Mode 1, 2, or 3 -->
+      </div>
+    </div>
+
+    <!-- Card 3: Currency Index (Hash Table) -->
+    <div class="fintech-card hash-table-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">Currency Hash Table</h2>
+          <span class="badge-subtle">Open Addressing (M=37)</span>
+        </div>
+        <span class="badge-subtle" id="hash-active-count">0 slots</span>
+      </div>
+
+      <div class="hash-pill-grid" id="hash-pill-grid">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    let currentMode = 1;
+    let currentSource = 'preset';
+
+    function swapCurrencies() {
+      const fromEl = document.getElementById('start-curr');
+      const toEl = document.getElementById('end-curr');
+      const temp = fromEl.value;
+      fromEl.value = toEl.value;
+      toEl.value = temp;
+      runDetection();
+    }
+
+    function onEngineChange() {
+      currentMode = parseInt(document.getElementById('engine-select').value, 10);
+      runDetection();
+    }
+
+    function setDataSource(src) {
+      currentSource = src;
+      document.getElementById('btn-preset').classList.toggle('active', src === 'preset');
+      document.getElementById('btn-live').classList.toggle('active', src === 'live');
+      runDetection();
+    }
+
+    async function runDetection() {
+      const startCurr = document.getElementById('start-curr').value;
+      const endCurr = document.getElementById('end-curr').value;
+      const statusText = document.getElementById('route-status-text');
+      statusText.textContent = 'Calculating Route...';
+
+      try {
+        const resp = await fetch(`/api/run?mode=${currentMode}&source=${currentSource}&start=${startCurr}&end=${endCurr}`);
+        const data = await resp.json();
+        if (data.error) {
+          alert('Error: ' + (data.message || data.stderr));
+          return;
+        }
+        renderFintechUI(data);
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = 'Feed Offline';
+      }
+    }
+
+    function renderFintechUI(data) {
+      // 1. Feed Status
+      const feedText = document.getElementById('feed-text');
+      feedText.textContent = data.data_source || 'Feed Active';
+      if (data.is_fallback) {
+        feedText.textContent += ' (Offline Fallback)';
+      }
+
+      // 2. Metrics Pills
+      document.getElementById('metric-speed').textContent = `${data.execution_time_us.toFixed(2)} µs`;
+      document.getElementById('metric-checks').textContent = Number(data.operation_count).toLocaleString();
+
+      // 3. Top Route Status & Flow
+      const isCycle = (document.getElementById('start-curr').value === document.getElementById('end-curr').value);
+      const pill = document.getElementById('route-status-pill');
+      const statusText = document.getElementById('route-status-text');
+      const profitDisplay = document.getElementById('route-profit-display');
+      const flowContainer = document.getElementById('route-visual-flow');
+      const dfsInfoNote = document.getElementById('dfs-info-note');
+      flowContainer.innerHTML = '';
+
+      if (data.arbitrage_detected && data.path && data.path.length > 0) {
+        pill.className = 'status-pill arbitrage';
+        statusText.textContent = 'Arbitrage Opportunity Found';
+        profitDisplay.style.color = 'var(--success)';
+        profitDisplay.textContent = `+${data.profit_percent.toFixed(4)}% Gain`;
+      } else {
+        pill.className = 'status-pill direct';
+        statusText.textContent = isCycle ? 'Direct Conversion (Fair Market)' : 'Direct Conversion';
+        profitDisplay.style.color = 'var(--text-muted)';
+        profitDisplay.textContent = `${data.profit_percent.toFixed(4)}%`;
+      }
+
+      if (data.mode === 3) {
+        dfsInfoNote.style.display = 'flex';
+        document.getElementById('dfs-callout-checks').textContent = `${Number(data.operation_count).toLocaleString()} Steps Checked`;
+      } else {
+        dfsInfoNote.style.display = 'none';
+      }
+
+      // Render Horizontal Visual Flow with animated directional SVG arrows
+      if (data.path && data.path.length > 0) {
+        data.path.forEach((curr, idx) => {
+          const pillNode = document.createElement('div');
+          pillNode.className = 'currency-pill' + (idx === 0 || idx === data.path.length - 1 ? ' highlight' : '');
+          pillNode.innerHTML = `<span>${curr}</span>`;
+          flowContainer.appendChild(pillNode);
+
+          if (idx < data.path.length - 1) {
+            const nextCurr = data.path[idx + 1];
+            // Find rate
+            let stepRate = null;
+            if (data.mode === 1 && data.data_structure_state && data.data_structure_state.edges) {
+              const e = data.data_structure_state.edges.find(edge => edge.src === curr && edge.dst === nextCurr);
+              if (e) stepRate = e.rate;
+            } else if (data.mode === 2 && data.data_structure_state && data.data_structure_state.path_cells) {
+              const c = data.data_structure_state.path_cells.find(cell => cell.from === curr && cell.to === nextCurr);
+              if (c) stepRate = c.rate;
+            } else if (data.mode === 3 && data.data_structure_state && data.data_structure_state.nodes) {
+              const n = data.data_structure_state.nodes.find(node => node.from === curr && node.to === nextCurr);
+              if (n) stepRate = n.rate;
+            }
+
+            const connector = document.createElement('div');
+            connector.className = 'flow-connector';
+            const rateFormatted = stepRate ? stepRate.toFixed(4) : '—';
+            connector.innerHTML = `
+              <span class="rate-badge">× ${rateFormatted}</span>
+              <svg class="arrow-svg" width="38" height="14" viewBox="0 0 38 14" fill="none">
+                <line x1="0" y1="7" x2="32" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <polyline points="28,2 34,7 28,12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            `;
+            flowContainer.appendChild(connector);
+          }
+        });
+      } else {
+        flowContainer.innerHTML = '<span style="font-size:0.85rem; color:var(--text-muted); padding:0.5rem;">No valid conversion path found within graph constraints.</span>';
+      }
+
+      // 4. Data Structure State Visualizer
+      renderDataStructureVisualization(data);
+
+      // 5. Currency Index (Hash Table)
+      renderFintechHashTable(data.hash_table);
+    }
+
+    function renderDataStructureVisualization(data) {
+      const titleEl = document.getElementById('ds-display-title');
+      const countEl = document.getElementById('ds-item-count');
+      const badgeEl = document.getElementById('ds-mode-badge');
+      const canvas = document.getElementById('ds-visual-canvas');
+      const ds = data.data_structure_state;
+
+      if (!ds) {
+        canvas.innerHTML = '<div class="empty-state">No structure state available</div>';
+        return;
+      }
+
+      if (data.mode === 1) {
+        // Mode 1: Edge List Flow Diagram / Step Cards
+        titleEl.textContent = 'Directed Route Flow (Edge List)';
+        badgeEl.textContent = 'Edge[] Array';
+        const edges = ds.edges || [];
+        countEl.textContent = `${edges.length} hops`;
+
+        if (edges.length === 0) {
+          canvas.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </div>
+              <p>No active edges along this trajectory.</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = `<div class="step-cards-grid">`;
+        edges.forEach((edge, idx) => {
+          html += `
+            <div class="step-card">
+              <div class="step-card-head">
+                <span class="step-num">Hop ${idx + 1}</span>
+                <span class="step-weight">Weight: ${edge.weight.toFixed(4)}</span>
+              </div>
+              <div class="step-conversion">
+                <span class="step-curr">${edge.src}</span>
+                <span class="step-arrow">
+                  <svg width="22" height="14" viewBox="0 0 22 14" fill="none">
+                    <line x1="0" y1="7" x2="17" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <polyline points="13,2 18,7 13,12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="step-curr">${edge.dst}</span>
+              </div>
+              <div class="step-rate-box">
+                <span class="step-rate-label">Exchange Rate</span>
+                <span class="step-rate-val">${edge.rate.toFixed(4)}</span>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        canvas.innerHTML = html;
+
+      } else if (data.mode === 2) {
+        // Mode 2: Interactive Adjacency Matrix Heatmap
+        titleEl.textContent = 'Adjacency Matrix Transition Grid';
+        badgeEl.textContent = 'dist[V][V] Matrix';
+        const cells = ds.path_cells || [];
+        countEl.textContent = `${cells.length} path cells`;
+
+        if (!data.path || data.path.length === 0) {
+          canvas.innerHTML = '<div class="empty-state">No matrix path active</div>';
+          return;
+        }
+
+        const uniqueCurrs = [...new Set(data.path)];
+        const activeTransitions = new Set();
+        for (let i = 0; i < data.path.length - 1; i++) {
+          activeTransitions.add(`${data.path[i]}->${data.path[i+1]}`);
+        }
+
+        let html = `
+          <div class="matrix-wrapper">
+            <table class="fintech-matrix">
+              <thead>
+                <tr>
+                  <th>From \\ To</th>
+                  ${uniqueCurrs.map(c => `<th>${c}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        uniqueCurrs.forEach(fromC => {
+          html += `<tr><th>${fromC}</th>`;
+          uniqueCurrs.forEach(toC => {
+            const isPath = activeTransitions.has(`${fromC}->${toC}`);
+            const cell = cells.find(c => c.from === fromC && c.to === toC);
+            const isSelf = (fromC === toC);
+            let cls = '';
+            if (isPath) cls = 'path-active';
+            else if (isSelf) cls = 'self-diag';
+
+            const val = cell ? cell.rate.toFixed(4) : (isSelf ? '1.0000' : '—');
+            const title = cell ? `${fromC} → ${toC}: Rate ${cell.rate.toFixed(4)} (Weight ${cell.weight.toFixed(4)})` : `${fromC} → ${toC}`;
+            html += `<td class="${cls}" title="${title}">${val}</td>`;
+          });
+          html += `</tr>`;
+        });
+
+        html += `</tbody></table></div>`;
+        canvas.innerHTML = html;
+
+      } else if (data.mode === 3) {
+        // Mode 3: Visual Linked-List Diagram
+        titleEl.textContent = 'Adjacency List Pointer Chains (Brute-Force DFS)';
+        badgeEl.textContent = 'Worst-Case O(V!)';
+        const nodes = ds.nodes || [];
+        countEl.textContent = `${nodes.length} pointer links`;
+
+        if (nodes.length === 0) {
+          canvas.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </div>
+              <p>No simple cycle or path found within graph.</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = `<div class="linked-list-flow">`;
+        nodes.forEach(node => {
+          html += `
+            <div class="list-node-row">
+              <div class="node-head-card">
+                <span class="node-head-symbol">[${node.from}]</span>
+              </div>
+              <div class="pointer-arrow">
+                <svg width="28" height="12" viewBox="0 0 28 12" fill="none">
+                  <circle cx="3" cy="6" r="2.5" fill="currentColor"/>
+                  <line x1="5" y1="6" x2="23" y2="6" stroke="currentColor" stroke-width="1.8"/>
+                  <polyline points="19,2 24,6 19,10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="node-memory-block">
+                <span class="node-target-symbol">${node.to}</span>
+                <span class="node-target-rate">Rate: ${node.rate.toFixed(4)}</span>
+              </div>
+              <div class="pointer-arrow">
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+                  <line x1="0" y1="6" x2="19" y2="6" stroke="currentColor" stroke-width="1.8"/>
+                  <polyline points="15,2 20,6 15,10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="null-terminator">∅</div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        canvas.innerHTML = html;
+      }
+    }
+
+    function renderFintechHashTable(table) {
+      const container = document.getElementById('hash-pill-grid');
+      const countBadge = document.getElementById('hash-active-count');
+      container.innerHTML = '';
+
+      if (!table || table.length === 0) {
+        countBadge.textContent = '0 slots';
+        container.innerHTML = '<div style="color:var(--text-light); font-size:0.85rem; padding:0.5rem;">No active currency slots</div>';
+        return;
+      }
+
+      countBadge.textContent = `${table.length} slots mapped`;
+
+      table.forEach(entry => {
+        const pill = document.createElement('div');
+        pill.className = 'hash-pill';
+        const collisionText = entry.probes > 0 ? ` (+${entry.probes} probe)` : '';
+        pill.innerHTML = `
+          <span class="hash-curr">${entry.key}</span>
+          <span class="hash-slot-badge">Slot #${entry.slot}${collisionText}</span>
+        `;
+        container.appendChild(pill);
+      });
+    }
+
+    // Auto-run on initialization
+    window.addEventListener('DOMContentLoaded', () => {
+      runDetection();
+    });
+  </script>
+</body>
+</html>
